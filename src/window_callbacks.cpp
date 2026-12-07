@@ -304,8 +304,8 @@ void WindowCallbacks::onTouchStart(int id, double x, double y) {
             sharedInputState.touchDown = true;
             sharedInputState.touchId = id;
             sharedInputState.touchUpdated = true;
-
-            if(sharedInputState.wantCaptureMouse.load()) {
+            imGuiTouchCaptured = sharedInputState.wantCaptureMouse.load() || y < menubarsize;
+            if(imGuiTouchCaptured) {
                 return;
             }
         }
@@ -320,12 +320,13 @@ void WindowCallbacks::onTouchStart(int id, double x, double y) {
 void WindowCallbacks::onTouchUpdate(int id, double x, double y) {
     if(hasInputMode(InputMode::Touch)) {
 #ifdef USE_IMGUI
-        // Update shared input state for ImGui only if this is the active touch
         if(imGuiTouchId == id) {
             sharedInputState.touchPosX = x;
             sharedInputState.touchPosY = y;
             sharedInputState.touchUpdated = true;
-            return;
+            if(imGuiTouchCaptured) {
+                return;
+            }
         }
 #endif
         if(jniSupport.isGameActivityVersion()) {
@@ -338,7 +339,6 @@ void WindowCallbacks::onTouchUpdate(int id, double x, double y) {
 void WindowCallbacks::onTouchEnd(int id, double x, double y) {
     if(hasInputMode(InputMode::Touch)) {
 #ifdef USE_IMGUI
-        // Update shared input state for ImGui and reset if this was the active touch
         if(imGuiTouchId == id) {
             sharedInputState.touchPosX = x;
             sharedInputState.touchPosY = y;
@@ -346,7 +346,10 @@ void WindowCallbacks::onTouchEnd(int id, double x, double y) {
             sharedInputState.touchId = -1;
             sharedInputState.touchUpdated = true;
             imGuiTouchId = -1;
-            return;
+            if(imGuiTouchCaptured) {
+                imGuiTouchCaptured = false;
+                return;
+            }
         }
 #endif
         if(jniSupport.isGameActivityVersion()) {
