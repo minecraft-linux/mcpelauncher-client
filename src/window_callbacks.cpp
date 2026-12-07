@@ -404,7 +404,7 @@ static bool deadKey(KeyCode key) {
 }
 
 void WindowCallbacks::onKeyboard(KeyCode key, KeyAction action, int mods) {
-    if(hasInputMode(InputMode::Mouse)) {
+    if(hasInputMode(InputMode::Mouse) || (sendEvents && forcedMode == InputMode::Touch)) {
         if(keyboardCallbacksLock.try_lock()) {
             for(size_t i = 0; i < keyboardCallbacks.size(); i++) {
                 if(keyboardCallbacks[i].callback(keyboardCallbacks[i].user, (int)key, (int)action)) {
@@ -627,7 +627,7 @@ void WindowCallbacks::queueGamepadAxisInputIfNeeded(int gamepad) {
 }
 
 void WindowCallbacks::onGamepadButton(int gamepad, GamepadButtonId btn, bool pressed) {
-    if(hasInputMode(InputMode::Gamepad)) {
+    if(hasInputMode(InputMode::Gamepad) || (sendEvents && forcedMode == InputMode::Touch)) {
         auto gpi = gamepads.find(gamepad);
         if(gpi == gamepads.end())
             return;
@@ -663,7 +663,7 @@ void WindowCallbacks::onGamepadButton(int gamepad, GamepadButtonId btn, bool pre
 }
 
 void WindowCallbacks::onGamepadAxis(int gamepad, GamepadAxisId ax, float value) {
-    if(hasInputMode(InputMode::Gamepad, std::abs(value) > 0.4f)) {
+    if(hasInputMode(InputMode::Gamepad, std::abs(value) > 0.4f) || (sendEvents && forcedMode == InputMode::Touch)) {
         auto gpi = gamepads.find(gamepad);
         if(gpi == gamepads.end())
             return;
