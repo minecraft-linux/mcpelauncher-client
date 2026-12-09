@@ -196,6 +196,9 @@ void FakeAssetManager::initHybrisHooks(std::unordered_map<std::string, void *> &
     syms["AAsset_close"] = (void *)AAsset_close;
     syms["AAsset_isAllocated"] = (void *)AAsset_isAllocated;
     syms["AAsset_read"] = (void *)AAsset_read;
+    syms["AAsset_openFileDescriptor64"] = (void *)+[]() -> int {
+        return -1;
+    };
     syms["AAsset_seek64"] = (void *)AAsset_seek64;
     syms["AAsset_seek"] = (void *)AAsset_seek;
     syms["AAsset_getLength64"] = (void *)AAsset_getLength64;

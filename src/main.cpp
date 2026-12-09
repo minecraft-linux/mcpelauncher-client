@@ -437,6 +437,18 @@ Hardware	: Qualcomm Technologies, Inc MSM8998
     MinecraftUtils::loadLibM();
 #endif
     MinecraftUtils::setupHybris();
+    // Overrideing the default memory allocation to libminecraftpe.so cause issues with out libc since it is not unaffected by the redirect
+    // Here we just use our libc allocator, Minecraft uses it's own allocator internally
+    linker::load_library("libMallocRedirect.so", std::unordered_map<std::string, void*>({
+        { "malloc_usable_size", libC["malloc_usable_size"] },
+        { "malloc", libC["malloc"] },
+        { "free", libC["free"] },
+        { "realloc", libC["realloc"] },
+        { "calloc", libC["calloc"] },
+        { "memalign", libC["memalign"] },
+        { "posix_memalign", libC["posix_memalign"] },
+        { "strdup", libC["strdup"] },
+    }));
     try {
         PathHelper::findGameFile(std::string("lib/") + MinecraftUtils::getLibraryAbi() + "/libminecraftpe.so");
     } catch(std::exception& e) {
@@ -621,14 +633,23 @@ Hardware	: Qualcomm Technologies, Inc MSM8998
     support.registerMinecraftNatives(+[](const char* sym) {
         return linker::dlsym(handle, sym);
     });
-    std::thread startThread([&support]() {
+    auto na = (ANativeActivity_createFunc*)linker::dlsym(handle, "ANativeActivity_onCreate");
+    if(true) {
+        std::thread startThread([&support, na]() {
+            ThreadMover::storeStartThreadId();
+            support.startGame(na, handle,
+                            linker::dlsym(handle, "stbi_load_from_memory"),
+                            linker::dlsym(handle, "stbi_image_free"));
+            linker::dlclose(handle);
+        });
+        startThread.detach();
+    }/* else {
         ThreadMover::storeStartThreadId();
-        support.startGame((ANativeActivity_createFunc*)linker::dlsym(handle, "ANativeActivity_onCreate"), handle,
+        support.startGame(na, handle,
                           linker::dlsym(handle, "stbi_load_from_memory"),
                           linker::dlsym(handle, "stbi_image_free"));
         linker::dlclose(handle);
-    });
-    startThread.detach();
+    }*/
 
     std::unique_ptr<RpcCallbackServer> file_handler;
     try {
