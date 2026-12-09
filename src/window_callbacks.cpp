@@ -151,7 +151,7 @@ void WindowCallbacks::onMouseButton(double x, double y, int btn, MouseButtonActi
 #endif
         if(options.emulateTouch) {
             if(jniSupport.isGameActivityVersion()) {
-                sendTouchEvent(0, action == MouseButtonAction::PRESS ? AMOTION_EVENT_ACTION_DOWN : AMOTION_EVENT_ACTION_UP, x, y - menubarsize);
+                sendEmulatedTouchEvent(0, action == MouseButtonAction::PRESS ? AMOTION_EVENT_ACTION_DOWN : AMOTION_EVENT_ACTION_UP, x, y - menubarsize);
             } else {
                 inputQueue.addEvent(FakeMotionEvent(AINPUT_SOURCE_TOUCHSCREEN, action == MouseButtonAction::PRESS ? AMOTION_EVENT_ACTION_DOWN : AMOTION_EVENT_ACTION_UP, 0, x, y - menubarsize));
             }
@@ -204,7 +204,7 @@ void WindowCallbacks::onMousePosition(double x, double y) {
 #endif
         if(options.emulateTouch) {
             if(jniSupport.isGameActivityVersion()) {
-                sendTouchEvent(0, AMOTION_EVENT_ACTION_MOVE, x, y - menubarsize);
+                sendEmulatedTouchEvent(0, AMOTION_EVENT_ACTION_MOVE, x, y - menubarsize);
             } else {
                 inputQueue.addEvent(FakeMotionEvent(AINPUT_SOURCE_TOUCHSCREEN, AMOTION_EVENT_ACTION_MOVE, 0, x, y - menubarsize));
             }
@@ -292,72 +292,163 @@ void WindowCallbacks::sendMouseEvent(int32_t source, int32_t deviceId, int32_t a
     jniSupport.sendMotionEvent(&event);
 }
 
+static int64_t touchUptimeMillis() {
+    return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+}
+
+size_t WindowCallbacks::findTouchPointer(int sourceId) {
+    for(size_t i = 0; i < touchPointers.size(); i++) {
+        if(touchPointers[i].sourceId == sourceId) {
+            return i;
+        }
+    }
+    return touchPointers.size();
+}
+
 void WindowCallbacks::onTouchStart(int id, double x, double y) {
-    if(hasInputMode(InputMode::Touch)) {
+    if(!hasInputMode(InputMode::Touch)) {
+        return;
+    }
 #ifdef USE_IMGUI
-        // Handle ImGui touch input using imGuiTouchId
-        if(imGuiTouchId == -1) {
-            imGuiTouchId = id;
-            // Update shared input state for ImGui
-            sharedInputState.touchPosX = x;
-            sharedInputState.touchPosY = y;
-            sharedInputState.touchDown = true;
-            sharedInputState.touchId = id;
-            sharedInputState.touchUpdated = true;
-
-            if(sharedInputState.wantCaptureMouse.load()) {
-                return;
-            }
-        }
-#endif
-        if(jniSupport.isGameActivityVersion()) {
-            sendTouchEvent(id, AMOTION_EVENT_ACTION_DOWN, x, y - menubarsize);
-        } else {
-            inputQueue.addEvent(FakeMotionEvent(AINPUT_SOURCE_TOUCHSCREEN, AMOTION_EVENT_ACTION_DOWN, id, x, y - menubarsize));
+    if(imGuiTouchId == -1) {
+        imGuiTouchId = id;
+        sharedInputState.touchPosX = x;
+        sharedInputState.touchPosY = y;
+        sharedInputState.touchDown = true;
+        sharedInputState.touchId = id;
+        sharedInputState.touchUpdated = true;
+        imGuiTouchCaptured = sharedInputState.wantCaptureMouse.load() || y < menubarsize;
+        if(imGuiTouchCaptured) {
+            return;
         }
     }
+#endif
+    pointerDown(id, (float)x, (float)(y - menubarsize));
 }
+
+void WindowCallbacks::pointerDown(int sourceId, float gameX, float gameY) {
+    size_t index = findTouchPointer(sourceId);
+    if(index < touchPointers.size()) {
+        touchPointers[index].x = gameX;
+        touchPointers[index].y = gameY;
+        sendTouchEvent(AMOTION_EVENT_ACTION_MOVE, index, sourceId);
+        return;
+    }
+    if(touchPointers.size() >= GAMEACTIVITY_MAX_NUM_POINTERS_IN_MOTION_EVENT) {
+        return;
+    }
+    index = 0;
+    while(index < touchPointers.size() && touchPointers[index].id == (int32_t)index) {
+        index++;
+    }
+    touchPointers.insert(touchPointers.begin() + index, TouchPointer{sourceId, (int32_t)index, gameX, gameY});
+    if(touchPointers.size() == 1) {
+        touchDownTime = touchUptimeMillis();
+        sendTouchEvent(AMOTION_EVENT_ACTION_DOWN, index, sourceId);
+    } else {
+        sendTouchEvent(AMOTION_EVENT_ACTION_POINTER_DOWN, index, sourceId);
+    }
+}
+
 void WindowCallbacks::onTouchUpdate(int id, double x, double y) {
-    if(hasInputMode(InputMode::Touch)) {
+    if(!hasInputMode(InputMode::Touch)) {
+        return;
+    }
 #ifdef USE_IMGUI
-        // Update shared input state for ImGui only if this is the active touch
-        if(imGuiTouchId == id) {
-            sharedInputState.touchPosX = x;
-            sharedInputState.touchPosY = y;
-            sharedInputState.touchUpdated = true;
+    if(imGuiTouchId == id) {
+        sharedInputState.touchPosX = x;
+        sharedInputState.touchPosY = y;
+        sharedInputState.touchUpdated = true;
+        if(imGuiTouchCaptured) {
             return;
-        }
-#endif
-        if(jniSupport.isGameActivityVersion()) {
-            sendTouchEvent(id, AMOTION_EVENT_ACTION_MOVE, x, y - menubarsize);
-        } else {
-            inputQueue.addEvent(FakeMotionEvent(AINPUT_SOURCE_TOUCHSCREEN, AMOTION_EVENT_ACTION_MOVE, id, x, y - menubarsize));
         }
     }
+#endif
+    pointerMove(id, (float)x, (float)(y - menubarsize));
 }
+
+void WindowCallbacks::pointerMove(int sourceId, float gameX, float gameY) {
+    size_t index = findTouchPointer(sourceId);
+    if(index == touchPointers.size()) {
+        return;
+    }
+    if(touchPointers[index].x == gameX && touchPointers[index].y == gameY) {
+        return;
+    }
+    touchPointers[index].x = gameX;
+    touchPointers[index].y = gameY;
+    sendTouchEvent(AMOTION_EVENT_ACTION_MOVE, index, sourceId);
+}
+
 void WindowCallbacks::onTouchEnd(int id, double x, double y) {
-    if(hasInputMode(InputMode::Touch)) {
+    if(!hasInputMode(InputMode::Touch)) {
+        return;
+    }
 #ifdef USE_IMGUI
-        // Update shared input state for ImGui and reset if this was the active touch
-        if(imGuiTouchId == id) {
-            sharedInputState.touchPosX = x;
-            sharedInputState.touchPosY = y;
-            sharedInputState.touchDown = false;
-            sharedInputState.touchId = -1;
-            sharedInputState.touchUpdated = true;
-            imGuiTouchId = -1;
+    if(imGuiTouchId == id) {
+        sharedInputState.touchPosX = x;
+        sharedInputState.touchPosY = y;
+        sharedInputState.touchDown = false;
+        sharedInputState.touchId = -1;
+        sharedInputState.touchUpdated = true;
+        imGuiTouchId = -1;
+        if(imGuiTouchCaptured) {
+            imGuiTouchCaptured = false;
             return;
         }
+    }
 #endif
-        if(jniSupport.isGameActivityVersion()) {
-            sendTouchEvent(id, AMOTION_EVENT_ACTION_UP, x, y - menubarsize);
-        } else {
-            inputQueue.addEvent(FakeMotionEvent(AINPUT_SOURCE_TOUCHSCREEN, AMOTION_EVENT_ACTION_UP, id, x, y - menubarsize));
+    pointerUp(id, (float)x, (float)(y - menubarsize));
+}
+
+void WindowCallbacks::pointerUp(int sourceId, float gameX, float gameY) {
+    size_t index = findTouchPointer(sourceId);
+    if(index == touchPointers.size()) {
+        return;
+    }
+    touchPointers[index].x = gameX;
+    touchPointers[index].y = gameY;
+    sendTouchEvent(touchPointers.size() == 1 ? AMOTION_EVENT_ACTION_UP : AMOTION_EVENT_ACTION_POINTER_UP, index, sourceId);
+    touchPointers.erase(touchPointers.begin() + index);
+}
+
+void WindowCallbacks::sendTouchEvent(int32_t action, size_t index, int sourceId) {
+    if(jniSupport.isGameActivityVersion()) {
+        GameActivityMotionEvent ev = {};
+        ev.source = AINPUT_SOURCE_TOUCHSCREEN;
+        ev.action = action;
+        if(action == AMOTION_EVENT_ACTION_POINTER_DOWN || action == AMOTION_EVENT_ACTION_POINTER_UP) {
+            ev.action |= (int32_t)(index << AMOTION_EVENT_ACTION_POINTER_INDEX_SHIFT);
         }
+        ev.eventTime = touchUptimeMillis();
+        ev.downTime = touchDownTime;
+        ev.precisionX = 1;
+        ev.precisionY = 1;
+        ev.pointerCount = (uint32_t)touchPointers.size();
+        for(size_t i = 0; i < touchPointers.size(); i++) {
+            GameActivityPointerAxes &pointer = ev.pointers[i];
+            pointer.id = touchPointers[i].id;
+            pointer.toolType = AMOTION_EVENT_TOOL_TYPE_FINGER;
+            pointer.axisValues[AMOTION_EVENT_AXIS_X] = touchPointers[i].x;
+            pointer.axisValues[AMOTION_EVENT_AXIS_Y] = touchPointers[i].y;
+            pointer.axisValues[AMOTION_EVENT_AXIS_PRESSURE] = 1;
+            pointer.rawX = touchPointers[i].x;
+            pointer.rawY = touchPointers[i].y;
+        }
+        jniSupport.sendMotionEvent(&ev);
+    } else {
+        int32_t legacyAction = action;
+        if(action == AMOTION_EVENT_ACTION_POINTER_DOWN) {
+            legacyAction = AMOTION_EVENT_ACTION_DOWN;
+        } else if(action == AMOTION_EVENT_ACTION_POINTER_UP) {
+            legacyAction = AMOTION_EVENT_ACTION_UP;
+        }
+        const TouchPointer &pointer = touchPointers[index];
+        inputQueue.addEvent(FakeMotionEvent(AINPUT_SOURCE_TOUCHSCREEN, legacyAction, pointer.id, pointer.x, pointer.y));
     }
 }
 
-void WindowCallbacks::sendTouchEvent(int32_t pointerId, int32_t action, float x, float y) {
+void WindowCallbacks::sendEmulatedTouchEvent(int32_t pointerId, int32_t action, float x, float y) {
     GameActivityMotionEvent ev = {};
     ev.source = AINPUT_SOURCE_TOUCHSCREEN;
     ev.action = action;

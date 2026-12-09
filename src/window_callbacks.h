@@ -5,6 +5,7 @@
 #include "jni/jni_support.h"
 #include "fake_inputqueue.h"
 #include <chrono>
+#include <cstdint>
 #include <vector>
 #include <mutex>
 #include "main.h"
@@ -66,7 +67,16 @@ private:
         Gamepad,
         Unknown,
     };
+    struct TouchPointer {
+        int sourceId;
+        int32_t id;
+        float x;
+        float y;
+    };
     int imGuiTouchId = -1;
+    bool imGuiTouchCaptured = false;
+    std::vector<TouchPointer> touchPointers;
+    int64_t touchDownTime = 0;
     bool useRawInput = false;
     InputMode inputMode = InputMode::Unknown;
     InputMode forcedMode = InputMode::Unknown;
@@ -78,7 +88,17 @@ private:
 
     void sendMouseEvent(int32_t source, int32_t deviceId, int32_t action, int32_t buttonState, float x, float y, float scrollY);
 
-    void sendTouchEvent(int32_t pointerId, int32_t action, float x, float y);
+    size_t findTouchPointer(int sourceId);
+
+    void pointerDown(int sourceId, float gameX, float gameY);
+
+    void pointerMove(int sourceId, float gameX, float gameY);
+
+    void pointerUp(int sourceId, float gameX, float gameY);
+
+    void sendTouchEvent(int32_t action, size_t index, int sourceId);
+
+    void sendEmulatedTouchEvent(int32_t pointerId, int32_t action, float x, float y);
 
 public:
     WindowCallbacks(GameWindow &window, JniSupport &jniSupport, FakeInputQueue &inputQueue);
