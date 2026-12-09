@@ -495,15 +495,23 @@ void ImGuiUIDrawFrame(GameWindow* window) {
     g_Time = current_time;
 
     // Update ImGui input state from shared state
-    io.AddMouseSourceEvent(ImGuiMouseSource_Mouse);
-    io.AddMousePosEvent(sharedInputState.mousePosX.load(), sharedInputState.mousePosY.load());
-    
+    static float lastMousePosX = 0.0f, lastMousePosY = 0.0f;
+    float mousePosX = sharedInputState.mousePosX.load();
+    float mousePosY = sharedInputState.mousePosY.load();
+    if(mousePosX != lastMousePosX || mousePosY != lastMousePosY) {
+        io.AddMouseSourceEvent(ImGuiMouseSource_Mouse);
+        io.AddMousePosEvent(mousePosX, mousePosY);
+        lastMousePosX = mousePosX;
+        lastMousePosY = mousePosY;
+    }
+
     // Update mouse button states
     static bool lastMouseDown[5] = {false}; // Track previous frame mouse states
     for(int i = 0; i < 5; i++) {
         bool currentState = sharedInputState.mouseDown[i].load();
         if(currentState != lastMouseDown[i]) {
-            // Mouse button state changed, send event to ImGui
+            io.AddMouseSourceEvent(ImGuiMouseSource_Mouse);
+            io.AddMousePosEvent(mousePosX, mousePosY);
             io.AddMouseButtonEvent(i, currentState);
             lastMouseDown[i] = currentState;
         }
@@ -597,13 +605,19 @@ void ImGuiUIDrawFrame(GameWindow* window) {
     auto now = std::chrono::high_resolution_clock::now();
     static auto mouseOnY0Since = now;
     bool showMenuBarViaMouse = false;
-    if(io.MousePos.y) {
+    if(io.MousePos.y < 0 || io.MousePos.y >= ImGui::GetFrameHeight()) {
         mouseOnY0Since = now;
     } else {
         auto secs = std::chrono::duration_cast<std::chrono::milliseconds>(now - mouseOnY0Since).count();
         showMenuBarViaMouse = secs >= 500;
     }
-    auto autoShowMenubar = (!window->getFullscreen() || showMenuBarViaMouse || menuFocused);
+    static bool menuRevealed = false;
+    if(showMenuBarViaMouse) {
+        menuRevealed = true;
+    } else if(ImGui::IsMouseClicked(ImGuiMouseButton_Left) && !io.WantCaptureMouse) {
+        menuRevealed = false;
+    }
+    auto autoShowMenubar = (!window->getFullscreen() || showMenuBarViaMouse || menuFocused || menuRevealed);
     static auto showFilePicker = false;
     static auto show_demo_window = false;
     static auto show_confirm_popup = false;
