@@ -67,6 +67,7 @@ private:
         Unknown,
     };
     int imGuiTouchId = -1;
+    bool imGuiTouchCaptured = false;
     bool useRawInput = false;
     InputMode inputMode = InputMode::Unknown;
     InputMode forcedMode = InputMode::Unknown;
