@@ -16,6 +16,53 @@ public:
     }
 };
 
+class Debug : public FakeJni::JObject {
+public:
+    DEFINE_CLASS_NAME("android/os/Debug")
+    static FakeJni::JBoolean isDebuggerConnected() { return false; }
+    static FakeJni::JBoolean waitingForDebugger() { return false; }
+};
+
+class BoxInteger : public FakeJni::JObject {
+public:
+    DEFINE_CLASS_NAME("java/lang/Integer")
+    FakeJni::JInt value;
+    explicit BoxInteger(FakeJni::JInt value) : value(value) {}
+    FakeJni::JInt intValue() { return value; }
+};
+
+class BoxShort : public FakeJni::JObject {
+public:
+    DEFINE_CLASS_NAME("java/lang/Short")
+    FakeJni::JShort value;
+    explicit BoxShort(FakeJni::JShort value) : value(value) {}
+    FakeJni::JShort shortValue() { return value; }
+};
+
+class BoxByte : public FakeJni::JObject {
+public:
+    DEFINE_CLASS_NAME("java/lang/Byte")
+    FakeJni::JByte value;
+    explicit BoxByte(FakeJni::JByte value) : value(value) {}
+    FakeJni::JByte byteValue() { return value; }
+};
+
+class BoxCharacter : public FakeJni::JObject {
+public:
+    DEFINE_CLASS_NAME("java/lang/Character")
+    FakeJni::JChar value;
+    explicit BoxCharacter(FakeJni::JChar value) : value(value) {}
+    FakeJni::JChar charValue() { return value; }
+};
+
+class BoxBoolean : public FakeJni::JObject {
+public:
+    DEFINE_CLASS_NAME("java/lang/Boolean")
+    FakeJni::JBoolean value;
+    explicit BoxBoolean(FakeJni::JBoolean value) : value(value) {}
+    FakeJni::JBoolean booleanValue() { return value; }
+};
+
 class ClassLoader : public FakeJni::JObject {
 public:
     DEFINE_CLASS_NAME("java/lang/ClassLoader")
