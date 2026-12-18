@@ -47,6 +47,12 @@
 
 void JniSupport::registerJniClasses() {
     vm.registerClass<File>();
+    vm.registerClass<Debug>();
+    vm.registerClass<BoxInteger>();
+    vm.registerClass<BoxShort>();
+    vm.registerClass<BoxByte>();
+    vm.registerClass<BoxCharacter>();
+    vm.registerClass<BoxBoolean>();
     vm.registerClass<ClassLoader>();
     vm.registerClass<Locale>();
     vm.registerClass<UUID>();
