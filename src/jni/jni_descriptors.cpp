@@ -42,6 +42,30 @@ BEGIN_NATIVE_DESCRIPTOR(BuildVersion){Field<&BuildVersion::SDK_INT>{}, "SDK_INT"
     BEGIN_NATIVE_DESCRIPTOR(PackageManager){Function<&PackageManager::getPackageInfo>{}, "getPackageInfo"},
     END_NATIVE_DESCRIPTOR
 
+    BEGIN_NATIVE_DESCRIPTOR(Debug){Function<&Debug::isDebuggerConnected>{}, "isDebuggerConnected"},
+    {Function<&Debug::waitingForDebugger>{}, "waitingForDebugger"},
+    END_NATIVE_DESCRIPTOR
+
+    BEGIN_NATIVE_DESCRIPTOR(BoxInteger){Constructor<BoxInteger, FakeJni::JInt>{}},
+    {Function<&BoxInteger::intValue>{}, "intValue"},
+    END_NATIVE_DESCRIPTOR
+
+    BEGIN_NATIVE_DESCRIPTOR(BoxShort){Constructor<BoxShort, FakeJni::JShort>{}},
+    {Function<&BoxShort::shortValue>{}, "shortValue"},
+    END_NATIVE_DESCRIPTOR
+
+    BEGIN_NATIVE_DESCRIPTOR(BoxByte){Constructor<BoxByte, FakeJni::JByte>{}},
+    {Function<&BoxByte::byteValue>{}, "byteValue"},
+    END_NATIVE_DESCRIPTOR
+
+    BEGIN_NATIVE_DESCRIPTOR(BoxCharacter){Constructor<BoxCharacter, FakeJni::JChar>{}},
+    {Function<&BoxCharacter::charValue>{}, "charValue"},
+    END_NATIVE_DESCRIPTOR
+
+    BEGIN_NATIVE_DESCRIPTOR(BoxBoolean){Constructor<BoxBoolean, FakeJni::JBoolean>{}},
+    {Function<&BoxBoolean::booleanValue>{}, "booleanValue"},
+    END_NATIVE_DESCRIPTOR
+
     BEGIN_NATIVE_DESCRIPTOR(File){Function<&File::getPath>{}, "getPath"},
     END_NATIVE_DESCRIPTOR
 
