@@ -14,6 +14,14 @@ public:
     std::shared_ptr<FakeJni::JString> getPath() {
         return std::make_shared<FakeJni::JString>(path.c_str());
     }
+
+    FakeJni::JLong getUsableSpace() {
+        return 1024LL * 1024LL * 1024LL * 1024LL;
+    }
+
+    FakeJni::JLong getTotalSpace() {
+        return 1024LL * 1024LL * 1024LL * 1024LL;
+    }
 };
 
 class ClassLoader : public FakeJni::JObject {
