@@ -112,6 +112,9 @@ bool WindowCallbacks::hasInputMode(WindowCallbacks::InputMode want, bool changeM
 #endif
             if(want == InputMode::Mouse) {
                 window.setCursorDisabled(cursorLocked);
+            } else if(want == InputMode::Touch) {
+                // Disabling the cursor grabs the X11 pointer, and the X server never sends TouchEnd for a touch that is down when a grab starts.
+                window.setCursorDisabled(false);
             } else {
                 window.setCursorDisabled(true);
             }
