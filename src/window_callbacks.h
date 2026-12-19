@@ -54,6 +54,7 @@ private:
     size_t lastEnabledNo = 0;
     uint8_t delayedPaste = 0;
     std::string lastPasteStr = "";
+    int scrollDeltaCache = 0;
     bool useDirectMouseInput, useDirectKeyboardInput;
     bool needsQueueGamepadInput = true;
     bool sendEvents = false;

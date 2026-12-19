@@ -267,8 +267,15 @@ void WindowCallbacks::onMouseScroll(double x, double y, double dx, double dy) {
 #endif
         if(useDirectMouseInput)
             Mouse::feed(4, (char&)cdy, 0, 0, (short)x, (short)y - menubarsize);
-        else if(jniSupport.isGameActivityVersion())
+        else if(jniSupport.isGameActivityVersion()) {
+            if(std::abs(cdy + scrollDeltaCache) < 32) {
+                scrollDeltaCache += cdy;
+                return;
+            }
+            scrollDeltaCache = 0;
+            cdy = std::signbit(cdy) ? -1 : 1;
             sendMouseEvent(AINPUT_SOURCE_MOUSE, 0, AMOTION_EVENT_ACTION_SCROLL, buttonState, x, y - menubarsize, cdy);
+        }
         else
             inputQueue.addEvent(FakeMotionEvent(AINPUT_SOURCE_MOUSE, AMOTION_EVENT_ACTION_SCROLL, 0, x, y - menubarsize, buttonState, cdy));
     }
