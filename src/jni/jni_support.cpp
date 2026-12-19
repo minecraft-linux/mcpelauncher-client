@@ -44,6 +44,7 @@
 #include <filesystem>
 #endif
 #include "fake_looper.h"
+#include <mcpelauncher/minecraft_version.h>
 
 void JniSupport::registerJniClasses() {
     vm.registerClass<File>();
@@ -290,12 +291,16 @@ void JniSupport::startGame(ANativeActivity_createFunc* activityOnCreate, void* g
         gameActivity = (GameActivity *) initNative(&frame.getJniEnv(), (jobject)(jnivm::Object*)activity.get(), frame.getJniEnv().NewStringUTF("/internal"), frame.getJniEnv().NewStringUTF("/obb"), frame.getJniEnv().NewStringUTF("/external"), (jobject)(jnivm::Object*)assetManager.get(), frame.getJniEnv().NewByteArray(0), frame.getJniEnv().NewObject(c, ctr));
         gameActivityCallbacks = gameActivity->callbacks;
 
-        auto gc = vm.findClass("com/google/androidgamesdk/GameActivity");
-        auto ic = vm.findClass("com/google/androidgamesdk/gametextinput/InputConnection");
-        ctr = frame.getJniEnv().GetMethodID((jclass)(jnivm::Object*)ic.get(), "<init>", "()V");
-        auto connection = gc->getMethod("(JLcom/google/androidgamesdk/gametextinput/InputConnection;)V", "setInputConnectionNative");
-        textInputConnection = frame.getJniEnv().NewObject((jclass)(jnivm::Object*)ic.get(), ctr);
-        connection->invoke(frame.getJniEnv(), activity.get(), (jlong)gameActivity, textInputConnection);
+        // On Minecraft 26.33.1 this code makes writing to oreui text input of new world impossible
+        if(MinecraftVersion::isAtLeast(1, 26, 50)) {
+            Log::trace("JniSupport", "using textinput connection\n");
+            auto gc = vm.findClass("com/google/androidgamesdk/GameActivity");
+            auto ic = vm.findClass("com/google/androidgamesdk/gametextinput/InputConnection");
+            ctr = frame.getJniEnv().GetMethodID((jclass)(jnivm::Object*)ic.get(), "<init>", "()V");
+            auto connection = gc->getMethod("(JLcom/google/androidgamesdk/gametextinput/InputConnection;)V", "setInputConnectionNative");
+            textInputConnection = frame.getJniEnv().NewObject((jclass)(jnivm::Object*)ic.get(), ctr);
+            connection->invoke(frame.getJniEnv(), activity.get(), (jlong)gameActivity, textInputConnection);
+        }
         Log::trace("JniSupport", "Invoking start activity callbacks\n");
         gameActivityCallbacks->onStart(gameActivity);
         gameActivityCallbacks->onNativeWindowCreated(gameActivity, window);
