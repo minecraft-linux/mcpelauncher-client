@@ -526,35 +526,18 @@ void ImGuiUIDrawFrame(GameWindow* window) {
     }
     
     // Update touch input if it was updated
-    if(sharedInputState.touchUpdated.load()) {
+    if(sharedInputState.touchUpdated.exchange(false)) {
         static bool lastTouchDown = false;
-        static float lastTouchX = 0.0f, lastTouchY = 0.0f;
-        static int lastTouchId = -1;
-        
-        // Convert touch to mouse for ImGui only if we have a valid touch
-        if(sharedInputState.touchId.load() >= 0) {
-            float touchX = sharedInputState.touchPosX.load();
-            float touchY = sharedInputState.touchPosY.load();
-            bool touchDown = sharedInputState.touchDown.load();
-            int touchId = sharedInputState.touchId.load();
-            
-            io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
-            
-            // Always update position if touch position changed
-            if(touchX != lastTouchX || touchY != lastTouchY) {
-                io.AddMousePosEvent(touchX, touchY);
-                lastTouchX = touchX;
-                lastTouchY = touchY;
-            }
-            
-            // Update button state if it changed
-            if(touchDown != lastTouchDown || touchId != lastTouchId) {
-                io.AddMouseButtonEvent(ImGuiMouseButton_Left, touchDown);
-                lastTouchDown = touchDown;
-                lastTouchId = touchId;
-            }
+        bool touchDown = sharedInputState.touchDown.load();
+        io.AddMouseSourceEvent(ImGuiMouseSource_TouchScreen);
+        io.AddMousePosEvent(sharedInputState.touchPosX.load(), sharedInputState.touchPosY.load());
+        if(touchDown != lastTouchDown) {
+            io.AddMouseButtonEvent(ImGuiMouseButton_Left, touchDown);
+            lastTouchDown = touchDown;
         }
-        sharedInputState.touchUpdated = false;
+        if(!touchDown) {
+            io.AddMousePosEvent(-FLT_MAX, -FLT_MAX);
+        }
     }
     
     // Update keyboard states

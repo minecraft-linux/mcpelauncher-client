@@ -124,6 +124,16 @@ bool WindowCallbacks::hasInputMode(WindowCallbacks::InputMode want, bool changeM
 }
 
 void WindowCallbacks::onMouseButton(double x, double y, int btn, MouseButtonAction action) {
+#ifdef USE_IMGUI
+    if(forcedMode == InputMode::Touch) {
+        sharedInputState.mousePosX = x;
+        sharedInputState.mousePosY = y;
+        if(btn >= 1 && btn <= 3) {
+            sharedInputState.mouseDown[btn - 1] = (action != MouseButtonAction::RELEASE);
+        }
+        return;
+    }
+#endif
     if(hasInputMode(InputMode::Mouse)) {
         if(mouseButtonCallbacksLock.try_lock()) {
             for(size_t i = 0; i < mouseButtonCallbacks.size(); i++) {
@@ -182,6 +192,13 @@ void WindowCallbacks::onMouseButton(double x, double y, int btn, MouseButtonActi
     }
 }
 void WindowCallbacks::onMousePosition(double x, double y) {
+#ifdef USE_IMGUI
+    if(forcedMode == InputMode::Touch) {
+        sharedInputState.mousePosX = x;
+        sharedInputState.mousePosY = y;
+        return;
+    }
+#endif
     if(hasInputMode(InputMode::Mouse)) {
         if(mousePositionCallbacksLock.try_lock()) {
             for(size_t i = 0; i < mousePositionCallbacks.size(); i++) {
@@ -239,6 +256,14 @@ void WindowCallbacks::onMouseRelativePosition(double x, double y) {
     }
 }
 void WindowCallbacks::onMouseScroll(double x, double y, double dx, double dy) {
+#ifdef USE_IMGUI
+    if(forcedMode == InputMode::Touch) {
+        sharedInputState.mouseWheelDX = dx;
+        sharedInputState.mouseWheelDY = dy;
+        sharedInputState.mouseWheelUpdated = true;
+        return;
+    }
+#endif
     if(hasInputMode(InputMode::Mouse)) {
         if(mouseScrollCallbacksLock.try_lock()) {
             for(size_t i = 0; i < mouseScrollCallbacks.size(); i++) {
