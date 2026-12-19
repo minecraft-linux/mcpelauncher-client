@@ -264,6 +264,7 @@ BEGIN_NATIVE_DESCRIPTOR(NativeStoreListener){Constructor<NativeStoreListener, JL
     {Function<&HttpClientRequest::setHttpMethodAndBody2>{}, "setHttpMethodAndBody"},
     {Function<&HttpClientRequest::setHttpHeader>{}, "setHttpHeader"},
     {Function<&HttpClientRequest::doRequestAsync>{}, "doRequestAsync"},
+    {Function<&HttpClientRequest::doRequestAsync2>{}, "doRequestAsync"},
     END_NATIVE_DESCRIPTOR
 
     BEGIN_NATIVE_DESCRIPTOR(HttpClientWebSocket){Constructor<HttpClientWebSocket, JLong>{}},

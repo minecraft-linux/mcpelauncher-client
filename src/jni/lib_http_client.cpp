@@ -199,6 +199,11 @@ void HttpClientRequest::doRequestAsync(FakeJni::JLong sourceCall) {
     }).detach();
 }
 
+void HttpClientRequest::doRequestAsync2(FakeJni::JLong sourceCall, FakeJni::JLong timeout) {
+    // The unused timeout? parameter was introduced by 27.0 beta versions, ignore the parameter for now
+    doRequestAsync(sourceCall);
+}
+
 FakeJni::JInt HttpClientResponse::getNumHeaders() {
     return headers.size();
 }

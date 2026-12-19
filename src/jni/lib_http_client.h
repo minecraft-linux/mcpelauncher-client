@@ -39,6 +39,7 @@ public:
     void setHttpMethodAndBody2(std::shared_ptr<FakeJni::JString>, FakeJni::JLong, std::shared_ptr<FakeJni::JString>, FakeJni::JLong);
     void setHttpHeader(std::shared_ptr<FakeJni::JString> name, std::shared_ptr<FakeJni::JString> value);
     void doRequestAsync(FakeJni::JLong sourceCall);
+    void doRequestAsync2(FakeJni::JLong sourceCall, FakeJni::JLong timeout);
     static size_t write_callback_wrapper_old(char *ptr, size_t size, size_t nmemb, void *userdata) {
         auto *self = static_cast<HttpClientRequest *>(userdata);
         return self->write_callback_old(ptr, size, nmemb);
