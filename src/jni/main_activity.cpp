@@ -537,7 +537,6 @@ void MainActivity::lockCursor() {
 
 void MainActivity::unlockCursor() {
     FakeJni::LocalFrame frame;
-    ((jnivm::VM&)frame.getJniEnv().getVM()).GenerateClassDump("/Users/christopher/Documents/minecraft/m1-build/cl.cpp");
     CorePatches::showMousePointer();
 }
 

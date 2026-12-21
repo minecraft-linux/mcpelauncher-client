@@ -273,7 +273,7 @@ void WindowCallbacks::onMouseScroll(double x, double y, double dx, double dy) {
                 return;
             }
             scrollDeltaCache = 0;
-            cdy = std::signbit(cdy) ? -1 : 1;
+            cdy = cdy < 0 ? -1 : 1;
             sendMouseEvent(AINPUT_SOURCE_MOUSE, 0, AMOTION_EVENT_ACTION_SCROLL, buttonState, x, y - menubarsize, cdy);
         }
         else
